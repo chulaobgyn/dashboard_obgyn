@@ -131,6 +131,20 @@ svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .lrow .body .ttl{color:var(--accent-text)}
 .lrow .lkind{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:.82rem;color:var(--accent-text);border:1px solid var(--accent-text);border-radius:var(--r);padding:2px 8px;white-space:nowrap}
 
+/* อื่นๆ → เบอร์โทรศัพท์ (18/12/2026) */
+.navrow{width:100%;cursor:pointer}
+.navrow .lkind{border:0;padding:0}
+.backbtn{display:inline-flex;align-items:center;gap:2px;color:var(--accent-text);font-weight:600;min-height:44px;margin-top:4px}
+.search{position:relative;margin-top:10px}
+.search input{width:100%;height:44px;border:1px solid #CFC7C0;border-radius:var(--r);padding:0 12px;font:inherit;font-size:max(16px,1rem);background:#fff;color:var(--ink)}
+.prow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;cursor:pointer}
+.prow .body{flex:1;min-width:0}
+.prow .pn{flex:none;font-weight:600;color:var(--accent-text);white-space:nowrap}
+.prow .pn.none{color:var(--muted);font-weight:400;font-size:.88rem}
+.bignum{font-size:1.25rem;font-weight:700}
+.pbtns{display:flex;gap:10px;margin-top:16px}
+.pbtns .btn{flex:1}
+
 /* bottom bar (Yam 03/12/2026): fixed two rows of four, icon beside label, 44px rows; active page =
    pink tint on the whole button. Label size is fixed in px (not rem) so A+ can't make labels overflow
    on a small iPhone; the bar never collapses or hides. */
@@ -293,18 +307,20 @@ html.pmode .me{background:none !important;color:inherit !important;padding:0 !im
       <section data-view="unit" id="v-unit" hidden></section>
       <section data-view="ug" id="v-ug" hidden></section>
       <section data-view="links" id="v-links" hidden></section>
+      <section data-view="phone" id="v-phone" hidden></section>
     </main>
   </div>
-  <!-- Two rows of four (Yam 03/12/2026): วันนี้ ของฉัน เวร สาย / กิจกรรม หน่วย นิสิต ลิงก์ -->
+  <!-- Two rows of four (Yam 18/12/2026): วันนี้ ของฉัน กิจกรรม เวร / สาย หน่วย นิสิต อื่นๆ.
+       อื่นๆ (was ลิงก์) = เบอร์โทรศัพท์ + ลิงก์ + ออกจากระบบ; data-tab stays "links" so saved tabs still work. -->
   <nav class="tabs" aria-label="เมนู"><div class="in">
     <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg>วันนี้</button>
     <button type="button" data-tab="my"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.8-3.7 3.6-5.6 7.2-5.6s6.4 1.9 7.2 5.6"/></svg>ของฉัน</button>
+    <button type="button" data-tab="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>กิจกรรม</button>
     <button type="button" data-tab="shifts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>เวร</button>
     <button type="button" data-tab="duty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.1"/><path d="M3.3 19.5c.6-3.1 2.8-4.8 5.7-4.8s5.1 1.7 5.7 4.8"/><path d="M15.6 5.7a3.1 3.1 0 0 1 0 5.6M17.6 14.9c1.7.6 2.8 2.2 3.1 4.6"/></svg>สาย</button>
-    <button type="button" data-tab="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>กิจกรรม</button>
     <button type="button" data-tab="unit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 20V8.5L12 4.5l7.5 4V20"/><path d="M3 20h18M10 20v-4h4v4M12 8v4M10 10h4"/></svg>หน่วย</button>
     <button type="button" data-tab="ug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4v-5"/></svg>นิสิต</button>
-    <button type="button" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>ลิงก์</button>
+    <button type="button" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>อื่นๆ</button>
   </div></nav>
 </div>
 
@@ -477,7 +493,7 @@ const state = {
   day:null, rfOpen:false, month:null, slot:store.get("slot","staff"), shiftPast:false,
   unitDiv:undefined, unitMonth:null, unitPast:false, uoOpen:false,
   team:undefined, teamDuty:"all", teamMonth:null, teamPast:false, tfOpen:false,
-  myKind:"all", evType:"all", evView:store.get("evView","list"), evMonth:null, evPast:false, ugYear:"all", ugTeam:"all", ugKind:"all", ugPast:false
+  phGroup:undefined, phQ:"", myKind:"all", evType:"all", evView:store.get("evView","list"), evMonth:null, evPast:false, ugYear:"all", ugTeam:"all", ugKind:"all", ugPast:false
 };
 
 /* ======================= people ======================= */
@@ -985,11 +1001,13 @@ function todayTeamHTML(d){
     </div>`;
 }
 
-/* ======================= ลิงก์ ======================= */
+/* ======================= อื่นๆ (was ลิงก์) ======================= */
 function renderLinks(){
   const groups=[]; const idx={};
   (D.links||[]).forEach(l=>{ const c=l.c||"อื่นๆ"; if(!(c in idx)){ idx[c]=groups.length; groups.push([c,[]]); } groups[idx[c]][1].push(l); });
   $("v-links").innerHTML=`
+    <div class="sec"><h2>ติดต่อ</h2><button class="lrow navrow" type="button" data-tab="phone">
+      <div class="body"><span class="ttl">เบอร์โทรศัพท์</span><span class="sub">อาจารย์ แพทย์ประจำบ้าน แพทย์ประจำบ้านต่อยอด</span></div><span class="lkind">${ICON.right}</span></button></div>
     <div class="sec"><h2>ลิงก์ที่ใช้บ่อย</h2></div>
     ${groups.length?groups.map(([c,ls])=>`<div class="sec"><h2>${esc(c)}</h2>${ls.map(l=>`<a class="lrow" href="${esc(l.u)}" target="_blank" rel="noopener">
       <div class="body"><span class="ttl">${esc(l.n)}</span>${l.t?`<span class="sub">${esc(l.t)}</span>`:""}</div><span class="lkind">${isZoom(l.u)?ICON.video:ICON.ext}${esc(linkKind(l.u))}</span></a>`).join("")}</div>`).join("")
@@ -998,6 +1016,65 @@ function renderLinks(){
       <span>ข้อมูลล่าสุด ${esc(D.built?D.built.slice(8,10)+"/"+D.built.slice(5,7)+"/"+D.built.slice(0,4)+" "+D.built.slice(11):"")}</span>
       <span>เข้าสู่ระบบเป็น ${esc(ME)} · <button class="linkbtn" type="button" id="logout">ออกจากระบบ</button></span>
     </div>`;
+}
+
+/* ======================= เบอร์โทรศัพท์ (18/12/2026) =======================
+   Reached from อื่นๆ. Three chips อาจารย์ | แพทย์ประจำบ้าน | แพทย์ประจำบ้านต่อยอด (one at a time) + a search box
+   that looks through everyone (chips hidden while searching). Residents/fellows grouped by ตำแหน่ง (ปีที่ 1, 2…).
+   Tap a name → card with โทร + คัดลอกเบอร์ (Yam: option B, no accidental calls). Numbers = ผู้ใช้งาน → เบอร์โทร,
+   shown as typed; view-only logins are not listed. */
+const PH_GROUPS=[["s","อาจารย์"],["r","แพทย์ประจำบ้าน"],["f","แพทย์ประจำบ้านต่อยอด"]];
+const phSortKey = a => a.replace(/^[ก-๙A-Za-z]{1,4}\.\s*/,""); // "อ.ชินา" → "ชินา"
+const thCmp = (a,b) => a.localeCompare(b,"th",{numeric:true});
+// number to dial = first number typed, without an extension ("02-256-4241 ต่อ 12" → 022564241)
+const telOf = t => (String(t||"").split(/[,;\/#]|หรือ|ต่อ|ext/i)[0].match(/[+\d]/g)||[]).join("");
+function renderPhone(){
+  if(!state.phGroup) state.phGroup = (person(ME)&&person(ME).r) || "s"; // opens on the viewer's own group
+  $("v-phone").innerHTML=`
+    <button class="backbtn" type="button" data-tab="links">${ICON.left}อื่นๆ</button>
+    <div class="sec" style="margin-top:4px"><h2>เบอร์โทรศัพท์</h2></div>
+    <div class="search"><input id="ph-q" type="search" placeholder="ค้นหาชื่อหรือเบอร์" autocomplete="off" value="${esc(state.phQ)}" aria-label="ค้นหาชื่อหรือเบอร์"></div>
+    <div class="chips wrap" id="ph-chips" role="group" aria-label="กลุ่ม">${PH_GROUPS.map(([k,l])=>`<button class="chip" type="button" data-phgroup="${k}" aria-pressed="${state.phGroup===k}">${l}</button>`).join("")}</div>
+    <div id="ph-list"></div>`;
+  drawPhoneList();
+}
+function drawPhoneList(){
+  const box=$("ph-list"); if(!box) return;
+  const q=state.phQ.trim().toLowerCase().replace(/\s+/g,"");
+  const qd=q.replace(/\D/g,"");
+  $("ph-chips").hidden=!!q;
+  const all=Object.keys(D.people).map(a=>({a, ...D.people[a]}));
+  // under a search the group is unknown, so add it after the full name
+  const sub=x=>[x.n, q?(x.r==="s"?"อาจารย์":x.p):""].filter(Boolean).join(" · ");
+  const row=x=>`<button class="prow" type="button" data-phone="${esc(x.a)}">
+      <div class="body"><span class="ttl">${nm(x.a)}</span>${sub(x)?`<span class="sub">${esc(sub(x))}</span>`:""}</div>
+      ${x.t?`<span class="pn num">${esc(x.t)}</span>`:`<span class="pn none">ไม่มีเบอร์</span>`}</button>`;
+  const byName=(a,b)=>thCmp(phSortKey(a.a),phSortKey(b.a));
+  if(q){
+    const hits=all.filter(x=>(x.a+x.n).toLowerCase().replace(/\s+/g,"").includes(q) || (qd.length>=3 && String(x.t||"").replace(/\D/g,"").includes(qd))).sort(byName);
+    box.innerHTML=`<div class="sec"><h2>ผลการค้นหา <small>${hits.length} คน</small></h2>${hits.length?hits.map(row).join(""):`<div class="empty">ไม่พบชื่อหรือเบอร์นี้</div>`}</div>`;
+    return;
+  }
+  const list=all.filter(x=>x.r===state.phGroup);
+  if(!list.length){ box.innerHTML=`<div class="empty">ยังไม่มีรายชื่อ</div>`; return; }
+  if(state.phGroup==="s"){ box.innerHTML=`<div class="sec">${list.sort(byName).map(row).join("")}</div>`; return; }
+  const groups={}; list.forEach(x=>{ (groups[x.p||"อื่นๆ"]=groups[x.p||"อื่นๆ"]||[]).push(x); });
+  box.innerHTML=Object.keys(groups).sort(thCmp).map(g=>`<div class="sec"><h2>${esc(g)}</h2>${groups[g].sort(byName).map(row).join("")}</div>`).join("");
+}
+function openPhone(a){
+  const p=person(a); if(!p) return;
+  const pos=p.r==="s"?"อาจารย์":(p.p||"");
+  const tel=telOf(p.t);
+  openSheet(`<div class="shead"><div><h3 id="sheet-title">${esc(a)}</h3>${p.n?`<div class="sub">${esc(p.n)}</div>`:""}</div>${closeBtn}</div>
+    <dl class="facts">${pos?`<dt>ตำแหน่ง</dt><dd>${esc(pos)}</dd>`:""}<dt>เบอร์โทร</dt><dd>${p.t?`<span class="bignum num">${esc(p.t)}</span>`:"ยังไม่มีเบอร์โทร"}</dd></dl>
+    ${p.t?`<div class="pbtns">${tel?`<a class="btn primary" href="tel:${esc(tel)}">โทร</a>`:""}<button class="btn" type="button" id="ph-copy" data-copy="${esc(p.t)}">คัดลอกเบอร์</button></div>`:""}`);
+}
+function copyText(t){
+  if(navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  return new Promise((ok,fail)=>{ // older phones / in-app browsers
+    const ta=document.createElement("textarea"); ta.value=t; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy")?ok():fail(); }catch(e){ fail(e); } ta.remove();
+  });
 }
 
 /* ======================= detail sheets ======================= */
@@ -1076,19 +1153,23 @@ function render(){
   if(!document.querySelector(`[data-view="${state.tab}"]`)) state.tab="today"; // saved tab no longer exists
   $("mine").setAttribute("aria-pressed",state.mine);
   // เฉพาะของฉัน: not on ของฉัน (already only mine) or the pages not built yet; never for view-only users
-  $("mine").hidden = !inSchedule || ["my","duty","unit"].includes(state.tab); // สาย / หน่วย: own name highlighted instead
-  $("userbar").hidden = state.tab==="links";
+  $("mine").hidden = !inSchedule || ["my","duty","unit","phone"].includes(state.tab); // สาย / หน่วย: own name highlighted instead
+  $("userbar").hidden = state.tab==="links" || state.tab==="phone";
   $("app").classList.toggle("wide", state.tab==="events" && state.evView==="grid");
   document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==state.tab);
-  document.querySelectorAll("[data-tab]").forEach(b=>b.dataset.tab===state.tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  const barTab = state.tab==="phone" ? "links" : state.tab; // เบอร์โทรศัพท์ lives under อื่นๆ
+  document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.dataset.tab===barTab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   ({today:renderToday, my:renderMine, shifts:renderShifts, duty:renderTeams,
-    events:renderEvents, unit:renderUnit, ug:renderUG, links:renderLinks})[state.tab]();
+    events:renderEvents, unit:renderUnit, ug:renderUG, links:renderLinks, phone:renderPhone})[state.tab]();
 }
 $("mine").addEventListener("click",()=>{ state.mine=!state.mine; store.set("mine",state.mine); state.rfOpen=false; render(); });
 document.addEventListener("change",e=>{ if(e.target.id==="daypick"&&e.target.value){ state.day=e.target.value; state.rfOpen=false; render(); } });
 function activate(t, ev){
   if(t.classList.contains("close")) return closeSheet();
   if(t.id==="logout"){ call("endSession",getToken()).catch(()=>{}); setToken(null); store.del("data"); D=null; return showLogin(); }
+  if(t.dataset.phone!==undefined){ openPhone(t.dataset.phone); return; }
+  if(t.dataset.phgroup){ state.phGroup=t.dataset.phgroup; drawPhoneList(); document.querySelectorAll("[data-phgroup]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.phgroup===state.phGroup)); return; }
+  if(t.id==="ph-copy"){ copyText(t.dataset.copy).then(()=>{ t.textContent="คัดลอกแล้ว"; },()=>{ t.textContent="คัดลอกไม่ได้"; }); return; }
   if(t.dataset.tab){ state.tab=t.dataset.tab; store.set("tab",state.tab); render(); window.scrollTo(0,0); return; }
   if(t.dataset.day!==undefined){ const n=Number(t.dataset.day); state.day=n===0?TODAY:addDays(state.day,n); state.rfOpen=false; render(); return; }
   if(t.id==="rf-toggle"){ state.rfOpen=!state.rfOpen; render(); return; }
@@ -1116,6 +1197,7 @@ document.addEventListener("click",e=>{
   if(!t){ if(e.target===sheetEl) closeSheet(); return; }
   activate(t,e);
 });
+document.addEventListener("input",e=>{ if(e.target.id==="ph-q"){ state.phQ=e.target.value; drawPhoneList(); } });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!sheetEl.hidden) return closeSheet();
   if((e.key==="Enter"||e.key===" ")&&e.target.matches("[role=button]")){ e.preventDefault(); activate(e.target,e); }

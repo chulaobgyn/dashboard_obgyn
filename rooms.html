@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
 <style>
-/* Room page for admins (Yam 30/11 + 04/12/2026, SPEC 13 → Room scheduler). Laid out for a computer; same look as
+/* Room page (Yam 30/11 + 04/12/2026; month view 18/12/2026, SPEC 9 → Room page). Laid out for a computer; same look as
    the staff app: white, Chula pink band, Sarabun, 4px corners, flat rows. Same API, login and saved token. */
 :root{
   --bg:#FFFFFF; --ink:#2A2420; --muted:#6B625C; --line:#E7E2DD; --rule:#2A2420; --soft:#F7F4F1;
@@ -20,7 +20,7 @@
   --ev:#F3DCE6; --ev-ink:#7E2E55; --bk:#DCE6F3; --bk-ink:#264B78; --ug:#E1ECD9; --ug-ink:#3D5A2F;
   --clash:#B3261E; --clash-bg:#FBE3E1;
   --r:4px; color-scheme:light; font-size:16px;
-  --roomcol:190px;
+  --roomcol:190px; --mon:#8DB4E2;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -100,6 +100,35 @@ svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .outside h3{font-size:.92rem;margin:0 0 4px;color:var(--muted)}
 .outside li{margin:2px 0}
 
+/* วัน | เดือน switch */
+.seg{display:inline-flex;border:1px solid #CFC7C0;border-radius:var(--r);overflow:hidden;background:#fff}
+.seg button{min-height:36px;padding:0 16px;font-weight:600}
+.seg button+button{border-left:1px solid #CFC7C0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
+.iconbtn:disabled{opacity:.35;cursor:default}
+
+/* month view (Yam's wireframe 04/12/2026): rooms down, days across, each cell = top morning 07–12 / bottom afternoon 12–18 */
+.month{min-width:1060px;width:100%;border-collapse:collapse;table-layout:fixed}
+.month th,.month td{border:1px solid var(--line);padding:0}
+.month thead th{background:#fff;font-weight:600;font-size:.85rem;line-height:1.15;padding:4px 0;text-align:center;border-bottom:1.5px solid var(--rule)}
+.month thead th small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.month thead th.today{color:var(--accent-text);font-weight:700;box-shadow:inset 0 -3px 0 var(--accent)}
+.month thead th.today small{color:var(--accent-text)}
+.month th.room,.month td.rn{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px}
+.month td.rn{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.month .mfloor td{background:var(--soft);font-weight:700;font-size:.85rem;color:var(--muted);padding:3px 10px}
+.month .mfloor td span{position:sticky;left:10px}
+.month .we{background:#F1EDE9}
+.month .tc{background:#FDF1F6}
+.month .nodata{background:repeating-linear-gradient(45deg,#F4F0EC 0 4px,#fff 4px 8px)}
+.mc{display:flex;flex-direction:column;width:100%;height:44px;position:relative}
+.mc i{flex:1;display:block}
+.mc i+i{border-top:1px dashed #E2DCD6}
+.mc i.on{background:var(--mon)}
+.mc.cl{outline:2px solid var(--clash);outline-offset:-2px;z-index:1}
+.mc:hover{outline:2px solid var(--ink);outline-offset:-2px;z-index:1}
+.hint{font-size:.88rem;color:var(--muted);margin:6px 0 0}
+
 /* detail */
 .backdrop{position:fixed;inset:0;background:rgba(42,36,32,.35);display:grid;place-items:center;z-index:10}
 .dlg{background:#fff;border-radius:var(--r);max-width:520px;width:calc(100% - 32px);padding:16px 18px;max-height:85vh;overflow:auto}
@@ -149,11 +178,13 @@ svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
     <button class="iconbtn" type="button" id="next" aria-label="วันถัดไป"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="btn" type="button" id="b-today">วันนี้</button>
     <button class="btn" type="button" id="b-reload">โหลดใหม่</button>
+    <div class="seg" role="group" aria-label="มุมมอง"><button type="button" id="v-day" aria-pressed="true">วัน</button><button type="button" id="v-month" aria-pressed="false">เดือน</button></div>
     <div class="stamp" id="stamp"></div>
   </div>
   <div id="warns"></div>
   <details class="clashes" id="clashes" hidden><summary id="clash-sum"></summary><ul id="clash-list"></ul></details>
 
+  <div id="dayview">
   <form class="finder" id="finder">
     <b>หาห้องว่าง</b>
     <span id="f-date"></span>
@@ -172,6 +203,18 @@ svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
     <span><i style="background:var(--clash-bg);border:2px solid var(--clash)"></i>ห้องซ้ำ</span>
   </div>
   <div class="outside" id="outside"></div>
+  </div>
+
+  <div id="monthview" hidden>
+    <div class="gridwrap" style="margin-top:8px"><table class="month" id="mgrid"></table></div>
+    <div class="legend">
+      <span><i style="background:var(--mon)"></i>มีจอง (บน = เช้า 07–12, ล่าง = บ่าย 12–18)</span>
+      <span><i style="background:#fff;outline:2px solid var(--clash);outline-offset:-2px"></i>ห้องซ้ำ</span>
+      <span><i style="background:#F1EDE9;border:1px solid var(--line)"></i>เสาร์–อาทิตย์</span>
+      <span><i style="background:repeating-linear-gradient(45deg,#E7E2DD 0 3px,#fff 3px 6px);border:1px solid var(--line)"></i>ไม่มีข้อมูล (ก่อน 7 วันที่แล้ว)</span>
+    </div>
+    <p class="hint">คลิกช่องใดก็ได้ → เปิดตารางรายวันของวันนั้น · ชี้ที่ช่องเพื่อดูรายการจอง</p>
+  </div>
 </div>
 
 <div class="backdrop" id="detail" hidden><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
@@ -180,6 +223,8 @@ svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 const START_H = 7, END_H = 18;            // grid 07:00–18:00 (Yam 04/12/2026)
 const WD_SHORT = ["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
 const WD_FULL = ["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัสบดี","ศุกร์","เสาร์"];
+const WD_MIN = ["อา","จ","อ","พ","พฤ","ศ","ส"];
+const MON_FULL = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const MON_SHORT = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -246,6 +291,7 @@ $("b-retry").addEventListener("click",()=>load());
 
 /* ---------- data ---------- */
 let R=null, DAY=null, FIRST=null;
+let VIEW = store.get("roomView","day")==="month" ? "month" : "day";  // remembered per computer
 async function load(){
   const token=getToken();
   if(!token) return showLogin();
@@ -266,9 +312,14 @@ async function load(){
 
 /* ---------- render ---------- */
 function setDay(d){ DAY = d<FIRST ? FIRST : d; render(); }
-$("prev").addEventListener("click",()=>setDay(addDays(DAY,-1)));
-$("next").addEventListener("click",()=>setDay(addDays(DAY,1)));
+/** Month view: ‹ › move to the 1st of the other month (setDay keeps it on/after FIRST). */
+function shiftMonth(n){ const d=parse(DAY); setDay(iso(new Date(d.getFullYear(), d.getMonth()+n, 1))); }
+$("prev").addEventListener("click",()=> VIEW==="month" ? shiftMonth(-1) : setDay(addDays(DAY,-1)));
+$("next").addEventListener("click",()=> VIEW==="month" ? shiftMonth(1) : setDay(addDays(DAY,1)));
 $("b-today").addEventListener("click",()=>setDay(R.today));
+function setView(v){ VIEW=v; store.set("roomView",v); render(); }
+$("v-day").addEventListener("click",()=>setView("day"));
+$("v-month").addEventListener("click",()=>setView("month"));
 $("b-reload").addEventListener("click",()=>load());
 $("date").addEventListener("change",e=>{ if(e.target.value) setDay(e.target.value); });
 
@@ -276,15 +327,63 @@ const dayBookings = d => R.bookings.filter(b=>b.date===d && R.rooms.some(r=>r.na
 const isClash = b => b.clash && b.clash.length>0;
 
 function render(){
-  $("dlabel").textContent = dLong(DAY) + (DAY===R.today?" (วันนี้)":"");
+  const month = VIEW==="month";
+  $("dayview").hidden=month; $("monthview").hidden=!month;
+  $("v-day").setAttribute("aria-pressed", String(!month)); $("v-month").setAttribute("aria-pressed", String(month));
+  $("b-today").textContent = month ? "เดือนนี้" : "วันนี้";
+  $("prev").setAttribute("aria-label", month ? "เดือนก่อนหน้า" : "วันก่อนหน้า");
+  $("next").setAttribute("aria-label", month ? "เดือนถัดไป" : "วันถัดไป");
+  $("prev").disabled = month ? DAY.slice(0,7)<=FIRST.slice(0,7) : DAY<=FIRST;
+  const d0=parse(DAY);
+  $("dlabel").textContent = month ? `${MON_FULL[d0.getMonth()]} ${d0.getFullYear()}` : dLong(DAY) + (DAY===R.today?" (วันนี้)":"");
   $("date").value=DAY; $("date").min=FIRST;
   $("f-date").textContent = dShort(DAY);
   const built=R.built.replace("T"," ");
   $("stamp").innerHTML = `กิจกรรม / จองห้อง: ข้อมูล ณ ซิงก์ล่าสุด · นิสิต: อ่านล่าสุด ${esc(built.slice(11))} น.`;
   $("warns").innerHTML = (R.ugFailed||[]).length
     ? `<div class="warn">อ่าน ${esc(R.ugFailed.join(", "))} ไม่สำเร็จ ห้องที่นิสิตใช้อาจไม่แสดง กรุณากดโหลดใหม่ ถ้ายังไม่ได้กรุณาแจ้งผู้ดูแลระบบ</div>` : "";
-  renderClashes(); renderGrid(); $("result").hidden=true;
+  renderClashes();
+  if(month) renderMonth(); else { renderGrid(); $("result").hidden=true; }
 }
+
+/** Month view: one row per room (by floor), one column per day; top half = something in 07–12, bottom = 12–18.
+ *  A booking before 07:00 counts as morning and one after 18:00 as afternoon, so a cell never looks free when the
+ *  room isn't; the tooltip gives exact times. Red outline = a ห้องซ้ำ that day. Click → that day's day view. */
+function renderMonth(){
+  const d0=parse(DAY), ym=DAY.slice(0,7), n=new Date(d0.getFullYear(), d0.getMonth()+1, 0).getDate();
+  const idx={};
+  R.bookings.forEach(b=>{
+    if(!b.date.startsWith(ym)) return;
+    const c = idx[b.room+"|"+b.date] = idx[b.room+"|"+b.date] || {am:false, pm:false, cl:false, list:[]};
+    const s = b.allDay ? 0 : mins(b.start), e = b.allDay ? 1440 : mins(b.end);
+    if(s < 12*60) c.am = true;
+    if(e > 12*60) c.pm = true;
+    if(isClash(b)) c.cl = true;
+    c.list.push(b);
+  });
+  const days=[];
+  for(let d=1; d<=n; d++){ const ds=ym+"-"+pad(d), w=parse(ds).getDay(); days.push({d, ds, w, we:w===0||w===6}); }
+  let html=`<colgroup><col style="width:var(--roomcol)">${"<col>".repeat(n)}</colgroup><thead><tr><th class="room">ห้อง</th>`;
+  days.forEach(x=>{ html+=`<th class="num${x.we?" we":""}${x.ds===R.today?" today":""}">${x.d}<small>${WD_MIN[x.w]}</small></th>`; });
+  html+="</tr></thead><tbody>";
+  let floor=null;
+  R.rooms.forEach(room=>{
+    if(room.floor!==floor){ floor=room.floor; html+=`<tr class="mfloor"><td colspan="${n+1}"><span>ชั้น ${esc(floor||"-")}</span></td></tr>`; }
+    html+=`<tr><td class="rn" title="${esc(room.name)}">${esc(room.name)}</td>`;
+    days.forEach(x=>{
+      if(x.ds<FIRST){ html+=`<td class="nodata" title="ไม่มีข้อมูลก่อน 7 วันที่แล้ว"></td>`; return; }
+      const c=idx[room.name+"|"+x.ds];
+      const lines = c ? [...c.list].sort((a,b)=>(a.allDay?"":a.start).localeCompare(b.allDay?"":b.start))
+                          .map(b=>`${timeText(b)} ${b.title} (${b.src})${isClash(b)?" — ห้องซ้ำ":""}`) : ["ว่างทั้งวัน"];
+      const tip = `${dShort(x.ds)} · ${room.name}\n${lines.join("\n")}`;
+      const td = x.ds===R.today ? "tc" : x.we ? "we" : "";
+      html+=`<td${td?` class="${td}"`:""}><button type="button" class="mc${c&&c.cl?" cl":""}" data-day="${x.ds}" title="${esc(tip)}" aria-label="${esc(tip)}"><i${c&&c.am?' class="on"':""}></i><i${c&&c.pm?' class="on"':""}></i></button></td>`;
+    });
+    html+="</tr>";
+  });
+  $("mgrid").innerHTML = html+"</tbody>";
+}
+$("mgrid").addEventListener("click",e=>{ const b=e.target.closest("[data-day]"); if(b){ VIEW="day"; setDay(b.dataset.day); } });
 
 function renderClashes(){
   // One line per clashing pair from today on (each pair once).
@@ -304,7 +403,7 @@ function renderClashes(){
   $("clash-sum").textContent=`ห้องซ้ำ ${items.length} รายการ (ตั้งแต่วันนี้) — แถวในชีตเป็นสีแดง กรุณาย้ายห้องหรือเวลา`;
   $("clash-list").innerHTML=items.map(x=>`<li><button type="button" data-go="${x.date}">${x.html}</button></li>`).join("");
 }
-$("clash-list").addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(b) setDay(b.dataset.go); });
+$("clash-list").addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(b){ VIEW="day"; setDay(b.dataset.go); } });
 
 /** Lanes so overlapping bookings in one room sit one under another (a clash is then plainly visible). */
 function lanes(list){

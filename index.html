@@ -425,11 +425,11 @@ $("b-retry").addEventListener("click",()=>load());
 
 /* ======================= data ======================= */
 let D=null, ME="", TODAY=bangkokToday(), lastLoad=0;
-let EVENTS=[], UG=[], DIV=[], ROTA=[], DIVS=[], TEAMS=[];
+let EVENTS=[], UG=[], DIV=[], DIVS=[], TEAMS=[];
 function useData(data, me){
   D=data; ME=me; TODAY=bangkokToday();
   EVENTS=D.events||[]; UG=D.ug||[];
-  DIV=D.div||[]; ROTA=D.rota||[]; DIVS=D.divisions||[]; TEAMS=D.teams||[];
+  DIV=D.div||[]; DIVS=D.divisions||[]; TEAMS=D.teams||[];
   if(!state.teamMonth) state.teamMonth=TODAY.slice(0,7);
   if(state.team===undefined) state.team=teamDefault();
   if(!state.unitMonth) state.unitMonth=TODAY.slice(0,7);
@@ -475,7 +475,7 @@ document.addEventListener("visibilitychange",()=>{
 const state = {
   tab: store.get("tab","today"), mine: store.get("mine",false),
   day:null, rfOpen:false, month:null, slot:store.get("slot","staff"), shiftPast:false,
-  unitDiv:undefined, unitView:store.get("unitView","ev"), unitMonth:null, unitPast:false, uoOpen:false,
+  unitDiv:undefined, unitMonth:null, unitPast:false, uoOpen:false,
   team:undefined, teamDuty:"all", teamMonth:null, teamPast:false, tfOpen:false,
   myKind:"all", evType:"all", evView:store.get("evView","list"), evMonth:null, evPast:false, ugYear:"all", ugTeam:"all", ugKind:"all", ugPast:false
 };
@@ -613,7 +613,7 @@ function renderToday(){
 /* วันนี้ → หน่วย (SPEC 13): my division + anything naming me in full; other divisions folded as
    "กิจกรรมหน่วยอื่น (n)". With เฉพาะของฉัน on, only what names me. Hidden on days with nothing. */
 function todayUnitHTML(d){
-  let items=[...DIV.filter(e=>e.date<=d && d<=e.endDate), ...ROTA.filter(e=>e.date===d)];
+  let items=DIV.filter(e=>e.date<=d && d<=e.endDate);
   if(state.mine) items=items.filter(e=>e.people.some(tokenHasMe));
   if(!items.length) return "";
   const my=myDivision();
@@ -788,7 +788,7 @@ function renderUG(){
    หน่วยงาน is ก่อนปริญญา, else under อื่นๆ (post-grad exams). View-only users have no tagged items,
    so they see all activities. */
 const MY_STEP = 20;
-// หน่วย chip (Yam 03/12/2026): division events + ตารางงานหน่วย, so each chip matches a page in the bottom bar.
+// หน่วย chip (Yam 03/12/2026): division events (งานหน่วย included), so each chip matches a page in the bottom bar.
 // สาย chip (Yam 04/12/2026, option B): ตารางสาย duties; under ทั้งหมด they are one thin line at the top of each date.
 const MY_CHIPS = [["all","ทั้งหมด"],["shift","เวร"],["team","สาย"],["conf","ประชุมวิชาการ"],["meet","ประชุม"],["unit","หน่วย"],["ug","นิสิต"],["misc","อื่นๆ"]];
 let MY = {groups:[], shown:0, key:""};
@@ -798,7 +798,7 @@ function myChipOf(it){
   if(it.k==="team") return "team";
   if(it.k==="ug") return "ug";
   const e=it.e;
-  if(e.rota || /^d\d/.test(e.id)) return "unit"; // ตารางงานหน่วย or a division tab (ids d<n>-<row>)
+  if(/^d\d/.test(e.id)) return "unit"; // a division tab (ids d<n>-<row>)
   if(e.cat==="conf"||e.cat==="meet") return e.cat;
   if(e.cat==="exam" && e.unit==="ก่อนปริญญา") return "ug";
   return "misc";
@@ -822,8 +822,8 @@ function myItems(){
   // ตารางสาย duties naming me (04/12/2026). Ward is monthly: shown once, on its 1st or today if the month has begun.
   TEAMS.filter(t=>t.people.includes(ME) && (t.duty==="Ward" ? t.date.slice(0,7)>=TODAY.slice(0,7) : t.date>=TODAY))
     .forEach(t=>items.push({k:"team",t,date:t.date<TODAY?TODAY:t.date,start:""}));
-  // division events and ตารางงานหน่วย that name me (03/12/2026) — under the หน่วย chip
-  [...DIV,...ROTA].filter(e=>e.endDate>=TODAY && e.people.some(tokenHasMe))
+  // division events (งานหน่วย included) that name me (03/12/2026) — under the หน่วย chip
+  DIV.filter(e=>e.endDate>=TODAY && e.people.some(tokenHasMe))
     .forEach(e=>items.push({k:"ev",e,date:onOrAfterToday(e),start:e.start||""}));
   return items;
 }
@@ -883,7 +883,7 @@ function watchMore(){
 }
 
 /* ======================= หน่วย (Yam 03/12/2026) =======================
-   Division events (RM … MIS tabs) and ตารางงานหน่วย (clinic rotas), switched with a กิจกรรม | ตารางงาน control.
+   Division events (RM … MIS tabs) in one list by date, งานหน่วย (clinics) mixed in (Yam 18/12/2026).
    One division at a time, no ทั้งหมด chip (keeps it uncluttered). Opens on the person's own division: staff from
    the first หน่วยงานต่างๆ group that is a division, fellows from ตำแหน่ง. Residents and view-only users get the
    last chip they picked on this phone, and a "เลือกหน่วย" prompt the first time. Residents will get their rotation
@@ -902,26 +902,22 @@ function unitDefault(){
   return DIVS.includes(last) ? last : null;
 }
 function renderUnit(){
-  const seg=`<div class="seg" role="group" aria-label="มุมมอง">${[["ev","กิจกรรม"],["rota","ตารางงาน"]].map(([k,l])=>`<button type="button" data-unitview="${k}" aria-pressed="${state.unitView===k}">${l}</button>`).join("")}</div>`;
   const chips=`<div class="chips wrap" role="group" aria-label="หน่วย">${DIVS.map(k=>`<button class="chip" type="button" data-unitdiv="${esc(k)}" aria-pressed="${state.unitDiv===k}">${esc(k)}</button>`).join("")}</div>`;
   if(!state.unitDiv || !DIVS.includes(state.unitDiv)){
-    $("v-unit").innerHTML=`${seg}${chips}<div class="empty">เลือกหน่วยด้านบนเพื่อดู${state.unitView==="rota"?"ตารางงาน":"กิจกรรม"}</div>`;
+    $("v-unit").innerHTML=`${chips}<div class="empty">เลือกหน่วยด้านบนเพื่อดูกิจกรรม</div>`;
     return;
   }
-  const rota=state.unitView==="rota";
-  let list=(rota?ROTA:DIV).filter(e=>e.unit===state.unitDiv);
+  let list=DIV.filter(e=>e.unit===state.unitDiv);
   const mFirst=state.unitMonth+"-01", mLast=state.unitMonth+"-31";
   list=list.filter(e=>e.date<=mLast && e.endDate>=mFirst);
   const isNow=state.unitMonth===TODAY.slice(0,7);
   const nPast=isNow?list.filter(e=>e.endDate<TODAY).length:0;
   if(nPast&&!state.unitPast) list=list.filter(e=>e.endDate>=TODAY);
-  const none=rota&&!ROTA.some(e=>e.unit===state.unitDiv)?`หน่วย ${esc(state.unitDiv)} ยังไม่มีตารางงาน`:"ไม่มีรายการในเดือนนี้";
   $("v-unit").innerHTML=`
-    ${seg}
     ${chips}
     ${monthNav("unitMonth")}
     ${pastBtn("unitPast",nPast)}
-    ${list.length?groupByDate(list,e=>evRow(e,!rota,false)):`<div class="empty">${none}</div>`}`;
+    ${list.length?groupByDate(list,e=>evRow(e,true,false)):`<div class="empty">ไม่มีรายการในเดือนนี้</div>`}`;
 }
 
 /* ======================= สาย (ตารางสาย, Yam 04/12/2026, SPEC 13) =======================
@@ -1017,8 +1013,8 @@ function personLine(t){
   return `<span class="person">${nm(t)}${p&&p.n?` <small>${esc(p.n)}</small>`:""}</span>`;
 }
 function openEvent(id){
-  const e=[...EVENTS,...UG,...DIV,...ROTA].find(x=>x.id===id); if(!e) return;
-  const isDiv=!!e.rota || id.startsWith("d");
+  const e=[...EVENTS,...UG,...DIV].find(x=>x.id===id); if(!e) return;
+  const isDiv=id.startsWith("d");
   const isUg=id.startsWith("u");
   const c=isUg?{label:"นิสิตแพทย์",color:"var(--t-ug)"}:(CAT[e.cat]||CAT.misc);
   const multi=e.endDate && e.endDate!==e.date;
@@ -1101,7 +1097,6 @@ function activate(t, ev){
   if(t.dataset.teamduty){ state.teamDuty=t.dataset.teamduty; render(); return; }
   if(t.dataset.team){ state.team=t.dataset.team; if(!myTeam()) store.set("team",state.team); state.teamPast=false; render(); return; }
   if(t.dataset.unitdiv){ state.unitDiv=t.dataset.unitdiv; if(!myDivision()) store.set("unitDiv",state.unitDiv); state.unitPast=false; render(); return; }
-  if(t.dataset.unitview){ state.unitView=t.dataset.unitview; store.set("unitView",state.unitView); render(); return; }
   if(t.dataset.roster){ openRoster(t.dataset.roster); return; }
   if(t.dataset.open){ openEvent(t.dataset.open); return; }
   if(t.dataset.slot){ state.slot=t.dataset.slot; store.set("slot",state.slot); render(); return; }

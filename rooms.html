@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ห้องประชุม · ตารางกิจกรรมภาค</title>
+<meta name="theme-color" content="#DA5F8E">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
+<style>
+/* Room page for admins (Yam 30/11 + 04/12/2026, SPEC 13 → Room scheduler). Laid out for a computer; same look as
+   the staff app: white, Chula pink band, Sarabun, 4px corners, flat rows. Same API, login and saved token. */
+:root{
+  --bg:#FFFFFF; --ink:#2A2420; --muted:#6B625C; --line:#E7E2DD; --rule:#2A2420; --soft:#F7F4F1;
+  --accent:#DA5F8E; --accent-text:#B8436F; --accent-soft:#FBE6EE;
+  --ev:#F3DCE6; --ev-ink:#7E2E55; --bk:#DCE6F3; --bk-ink:#264B78; --ug:#E1ECD9; --ug-ink:#3D5A2F;
+  --clash:#B3261E; --clash-bg:#FBE3E1;
+  --r:4px; color-scheme:light; font-size:16px;
+  --roomcol:190px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font-family:"Sarabun","Thonburi","Leelawadee UI",sans-serif;line-height:1.45}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
+
+.band{background:var(--accent);color:#fff;padding:10px 20px}
+.band .in{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.band h1{margin:0;font-size:1.3rem;font-weight:700}
+.band h1 span{font-weight:400;opacity:.9}
+.band .who{display:flex;align-items:center;gap:12px;font-weight:600}
+.band .who button{color:#fff;border:1px solid rgba(255,255,255,.75);border-radius:var(--r);padding:2px 10px;font-size:.9rem;min-height:32px}
+
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px 40px}
+.btn{border:1px solid #CFC7C0;border-radius:var(--r);min-height:38px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;font-weight:600}
+.btn.primary{background:var(--accent-text);border-color:var(--accent-text);color:#fff}
+.iconbtn{width:38px;height:38px;border:1px solid #CFC7C0;border-radius:var(--r);display:grid;place-items:center;background:#fff}
+.input{height:38px;border:1.5px solid #A79D95;border-radius:var(--r);padding:0 10px;background:#fff}
+
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0 10px}
+.datepick{position:relative;height:38px;min-width:15em;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;border:1px solid #CFC7C0;border-radius:var(--r);padding:0 12px;cursor:pointer}
+.datepick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.stamp{margin-left:auto;font-size:.85rem;color:var(--muted);text-align:right}
+.warn{background:#FFF4D6;color:#5C4700;padding:8px 12px;border-radius:var(--r);margin:6px 0;font-size:.92rem}
+
+/* clash list */
+.clashes{border-left:4px solid var(--clash);background:var(--clash-bg);padding:8px 12px;margin:6px 0 4px;border-radius:2px}
+.clashes summary{cursor:pointer;font-weight:700;color:var(--clash)}
+.clashes ul{margin:6px 0 2px;padding-left:1.2em}
+.clashes li{margin:3px 0}
+.clashes li button{text-decoration:underline;text-underline-offset:3px}
+
+/* free-room finder */
+.finder{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:8px 0 14px;background:var(--soft)}
+.finder b{margin-right:4px}
+.finder .input{width:5.2em;text-align:center}
+.result{margin:-6px 0 16px;border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);padding:10px 12px}
+.result h3{margin:0 0 6px;font-size:.95rem}
+.result .floor{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline;margin:4px 0}
+.result .floor>span:first-child{color:var(--muted);font-size:.85rem;min-width:3.5em}
+.free{border:1px solid #8FB98A;background:#EEF6EC;color:#2F5A1F;border-radius:var(--r);padding:1px 9px;font-weight:600}
+.busy{color:var(--muted);font-size:.9rem;margin:2px 0}
+.busy b{color:var(--ink);font-weight:600}
+
+/* day grid: rooms down, 07:00–18:00 across */
+.gridwrap{overflow-x:auto;border:1px solid #CFC7C0;border-radius:var(--r)}
+.grid{min-width:1060px;position:relative}
+.ghead,.grow,.gfloor{display:grid;grid-template-columns:var(--roomcol) 1fr}
+.ghead{position:sticky;top:0;background:#fff;z-index:3;border-bottom:1.5px solid var(--rule)}
+.ghead .hours{position:relative;height:28px}
+.ghead .hours span{position:absolute;top:4px;transform:translateX(-50%);font-size:.8rem;color:var(--muted)}
+.gfloor{background:var(--soft);font-weight:700;font-size:.88rem;color:var(--muted);border-bottom:1px solid var(--line)}
+.gfloor>div{padding:3px 10px}
+.grow{border-bottom:1px solid var(--line)}
+.grow .rname{padding:8px 10px;font-weight:600;border-right:1px solid var(--line);display:flex;align-items:center}
+.track{position:relative;cursor:crosshair;
+  background-image:repeating-linear-gradient(to right, #EFEAE5 0 1px, transparent 1px calc(100%/22));}
+.track .hourline{position:absolute;top:0;bottom:0;width:1px;background:#DED7D0}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);z-index:2;pointer-events:none}
+.blk{position:absolute;border-radius:3px;padding:1px 6px;font-size:.78rem;line-height:1.3;overflow:hidden;text-align:left;
+  border:1px solid rgba(0,0,0,.08);cursor:pointer;z-index:1;white-space:nowrap}
+.blk b{font-weight:700;display:block;font-size:.74rem}
+.blk .t{display:block;overflow:hidden;text-overflow:ellipsis}
+.blk.event{background:var(--ev);color:var(--ev-ink)}
+.blk.booking{background:var(--bk);color:var(--bk-ink)}
+.blk.ug{background:var(--ug);color:var(--ug-ink)}
+.blk.clash{background:var(--clash-bg);color:var(--clash);border:2px solid var(--clash)}
+.blk:hover{filter:brightness(.96)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:8px 0 0}
+.legend i{display:inline-block;width:14px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.outside{margin-top:12px;font-size:.9rem}
+.outside h3{font-size:.92rem;margin:0 0 4px;color:var(--muted)}
+.outside li{margin:2px 0}
+
+/* detail */
+.backdrop{position:fixed;inset:0;background:rgba(42,36,32,.35);display:grid;place-items:center;z-index:10}
+.dlg{background:#fff;border-radius:var(--r);max-width:520px;width:calc(100% - 32px);padding:16px 18px;max-height:85vh;overflow:auto}
+.dlg header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dlg h2{margin:0;font-size:1.2rem}
+.facts{display:grid;grid-template-columns:6.5em 1fr;gap:0 12px;margin:10px 0 0}
+.facts dt,.facts dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--muted);font-size:.9rem}
+.dlg .cl{color:var(--clash);font-weight:600}
+
+/* login / status */
+.page{max-width:420px;margin:40px auto;padding:0 20px}
+.page .input{width:100%;height:46px;font-size:1.05rem;margin-bottom:6px}
+.page label{display:block;font-weight:600;margin-top:10px}
+.page .btn{width:100%;min-height:46px;margin-top:12px}
+.err{color:#B3261E;font-weight:600;min-height:1.4em;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>สูติ-นรีเวช จุฬาฯ <span>· ห้องประชุม</span></h1>
+  <div class="who" id="who" hidden><span id="me"></span><button type="button" id="b-logout">ออกจากระบบ</button></div>
+</div></header>
+
+<section id="login" class="page" hidden>
+  <h2>เข้าสู่ระบบ</h2>
+  <p>ใช้อีเมลและรหัสภาควิชาเดียวกับแอปตารางกิจกรรมภาค</p>
+  <form id="f-login" novalidate>
+    <label for="email">อีเมล</label>
+    <input class="input" id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com">
+    <label for="pass">รหัสภาควิชา</label>
+    <input class="input" id="pass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn primary" type="submit" id="b-login">เข้าสู่ระบบ</button>
+  </form>
+</section>
+
+<section id="status" class="page" hidden>
+  <p id="status-text">กำลังโหลด…</p>
+  <button class="btn" type="button" id="b-retry" hidden>ลองใหม่</button>
+</section>
+
+<div id="app" class="wrap" hidden>
+  <div class="toolbar">
+    <button class="iconbtn" type="button" id="prev" aria-label="วันก่อนหน้า"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+    <label class="datepick"><span id="dlabel"></span><input type="date" id="date" aria-label="เลือกวันที่"></label>
+    <button class="iconbtn" type="button" id="next" aria-label="วันถัดไป"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    <button class="btn" type="button" id="b-today">วันนี้</button>
+    <button class="btn" type="button" id="b-reload">โหลดใหม่</button>
+    <div class="stamp" id="stamp"></div>
+  </div>
+  <div id="warns"></div>
+  <details class="clashes" id="clashes" hidden><summary id="clash-sum"></summary><ul id="clash-list"></ul></details>
+
+  <form class="finder" id="finder">
+    <b>หาห้องว่าง</b>
+    <span id="f-date"></span>
+    <label>เวลา <input class="input num" type="text" inputmode="decimal" id="f-start" value="08:00" placeholder="8:00"></label>
+    <label>ถึง <input class="input num" type="text" inputmode="decimal" id="f-end" value="09:00" placeholder="9:00"></label>
+    <button class="btn primary" type="submit">ค้นหา</button>
+    <span style="font-size:.85rem;color:var(--muted)">หรือคลิกช่องว่างในตาราง</span>
+  </form>
+  <div class="result" id="result" hidden></div>
+
+  <div class="gridwrap"><div class="grid" id="grid"></div></div>
+  <div class="legend">
+    <span><i style="background:var(--ev)"></i>กิจกรรม / แท็บหน่วย</span>
+    <span><i style="background:var(--bk)"></i>จองห้อง</span>
+    <span><i style="background:var(--ug)"></i>นิสิต</span>
+    <span><i style="background:var(--clash-bg);border:2px solid var(--clash)"></i>ห้องซ้ำ</span>
+  </div>
+  <div class="outside" id="outside"></div>
+</div>
+
+<div class="backdrop" id="detail" hidden><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
+
+<script>
+const START_H = 7, END_H = 18;            // grid 07:00–18:00 (Yam 04/12/2026)
+const WD_SHORT = ["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
+const WD_FULL = ["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัสบดี","ศุกร์","เสาร์"];
+const MON_SHORT = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse = s => new Date(s+"T00:00");
+const addDays = (s,n) => { const d=parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const dLong = s => { const d=parse(s); return `${WD_FULL[d.getDay()]} ${d.getDate()} ${MON_SHORT[d.getMonth()]} ${d.getFullYear()}`; };
+const dShort = s => { const d=parse(s); return `${WD_SHORT[d.getDay()]} ${d.getDate()} ${MON_SHORT[d.getMonth()]}`; };
+const mins = t => { const [h,m]=String(t).split(":").map(Number); return h*60+m; };
+/** "8", "8.30", "08:30", "830" → "08:30", or "" if it isn't a time. */
+function normTime(v){
+  const m=String(v||"").trim().match(/^(\d{1,2})(?:[:.]?(\d{2}))?$/);
+  if(!m) return "";
+  const h=Number(m[1]), mi=Number(m[2]||0);
+  return h<24 && mi<60 ? pad(h)+":"+pad(mi) : "";
+}
+const timeText = b => b.allDay ? "ทั้งวัน" : `${b.start}–${b.end}`;
+
+/* Same saved login as the staff app (config.js STORE_PREFIX), so a logged-in admin isn't asked again. */
+const STORE_KEY = (typeof STORE_PREFIX === "string" && STORE_PREFIX) ? STORE_PREFIX : "obgyn.";
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(STORE_KEY+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(STORE_KEY+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(STORE_KEY+k); }catch(e){} }
+};
+let memToken=null;
+const getToken = () => store.get("token", null) || memToken;
+function setToken(t){ memToken=t; if(t) store.set("token",t); else store.del("token"); }
+async function call(fn, ...args){
+  const r = await fetch(API_URL, { method:"POST", redirect:"follow",
+    headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({fn, args}) });
+  if(!r.ok) throw new Error("http "+r.status);
+  const res = await r.json();
+  if(res && res.error==="server") throw new Error("server");
+  return res;
+}
+
+function show(id){ ["login","status","app"].forEach(x=>$(x).hidden = x!==id); }
+function status(text, retry){ show("status"); $("status-text").textContent=text; $("b-retry").hidden=!retry; }
+
+/* ---------- login ---------- */
+function showLogin(msg){ show("login"); $("who").hidden=true; $("err").textContent=msg||""; $("email").value=store.get("email",""); }
+$("f-login").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const email=$("email").value.trim(), pass=$("pass").value.trim();
+  $("err").textContent="";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $("err").textContent="อีเมลไม่ถูกต้อง กรุณาตรวจสอบ (ต้องมี @ เช่น name@gmail.com)"; return; }
+  if(!pass){ $("err").textContent="ไม่พบรหัสภาควิชา กรุณาใส่รหัสภาควิชา"; return; }
+  $("b-login").disabled=true;
+  try{
+    const res=await call("login", email, pass);
+    if(res.error){ $("err").textContent=res.error; return; }
+    store.set("email",email); $("pass").value=""; setToken(res.token); load();
+  }catch(err){ $("err").textContent="เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"; }
+  finally{ $("b-login").disabled=false; }
+});
+$("b-logout").addEventListener("click", async ()=>{
+  const t=getToken(); setToken(null); store.del("data");
+  try{ await call("endSession", t); }catch(e){}
+  showLogin();
+});
+$("b-retry").addEventListener("click",()=>load());
+
+/* ---------- data ---------- */
+let R=null, DAY=null, FIRST=null;
+async function load(){
+  const token=getToken();
+  if(!token) return showLogin();
+  if(!R) status("กำลังโหลด… (อ่านตารางนิสิตด้วย อาจใช้เวลาสักครู่)");
+  $("b-reload").disabled=true;
+  try{
+    const res=await call("getRooms", token);
+    if(res.error==="auth"){ setToken(null); return showLogin("กรุณาเข้าสู่ระบบอีกครั้ง"); }
+    $("me").textContent=res.me||""; $("who").hidden=false;
+    if(res.error==="noaccess"){
+      return status(`หน้านี้สำหรับผู้ดูแลตารางเท่านั้น (เข้าสู่ระบบเป็น ${res.me}) ถ้าต้องจองห้อง กรุณาแจ้งผู้ดูแลระบบให้เพิ่มอีเมลในแท็บผู้ใช้ดูอย่างเดียว บทบาท ผู้ดูแลตาราง`);
+    }
+    R=res; FIRST=addDays(R.today,-7);
+    if(!DAY) DAY=R.today;
+    show("app"); render();
+  }catch(e){
+    if(R){ $("warns").innerHTML='<div class="warn">โหลดใหม่ไม่สำเร็จ กำลังแสดงข้อมูลเดิม กรุณาตรวจสอบอินเทอร์เน็ต</div>'; return; }
+    status("โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่", true);
+  }finally{ $("b-reload").disabled=false; }
+}
+
+/* ---------- render ---------- */
+function setDay(d){ DAY = d<FIRST ? FIRST : d; render(); }
+$("prev").addEventListener("click",()=>setDay(addDays(DAY,-1)));
+$("next").addEventListener("click",()=>setDay(addDays(DAY,1)));
+$("b-today").addEventListener("click",()=>setDay(R.today));
+$("b-reload").addEventListener("click",()=>load());
+$("date").addEventListener("change",e=>{ if(e.target.value) setDay(e.target.value); });
+
+const dayBookings = d => R.bookings.filter(b=>b.date===d && R.rooms.some(r=>r.name===b.room));
+const isClash = b => b.clash && b.clash.length>0;
+
+function render(){
+  $("dlabel").textContent = dLong(DAY) + (DAY===R.today?" (วันนี้)":"");
+  $("date").value=DAY; $("date").min=FIRST;
+  $("f-date").textContent = dShort(DAY);
+  const built=R.built.replace("T"," ");
+  $("stamp").innerHTML = `กิจกรรม / จองห้อง: ข้อมูล ณ ซิงก์ล่าสุด · นิสิต: อ่านล่าสุด ${esc(built.slice(11))} น.`;
+  $("warns").innerHTML = (R.ugFailed||[]).length
+    ? `<div class="warn">อ่าน ${esc(R.ugFailed.join(", "))} ไม่สำเร็จ ห้องที่นิสิตใช้อาจไม่แสดง กรุณากดโหลดใหม่ ถ้ายังไม่ได้กรุณาแจ้งผู้ดูแลระบบ</div>` : "";
+  renderClashes(); renderGrid(); $("result").hidden=true;
+}
+
+function renderClashes(){
+  // One line per clashing pair from today on (each pair once).
+  const seen=new Set(), items=[];
+  R.bookings.forEach(b=>{
+    if(b.date<R.today) return;
+    b.clash.forEach(j=>{
+      const k=[b.i,j].sort((x,y)=>x-y).join("-");
+      if(seen.has(k)) return; seen.add(k);
+      const o=R.bookings[j];
+      items.push({date:b.date, html:`${esc(dShort(b.date))} · ${esc(b.room)} · ${esc(b.src)} "${esc(b.title)}" ${esc(timeText(b))} ชนกับ ${esc(o.src)} "${esc(o.title)}" ${esc(timeText(o))}`});
+    });
+  });
+  $("clashes").hidden=!items.length;
+  if(!items.length) return;
+  items.sort((a,b)=>a.date.localeCompare(b.date));
+  $("clash-sum").textContent=`ห้องซ้ำ ${items.length} รายการ (ตั้งแต่วันนี้) — แถวในชีตเป็นสีแดง กรุณาย้ายห้องหรือเวลา`;
+  $("clash-list").innerHTML=items.map(x=>`<li><button type="button" data-go="${x.date}">${x.html}</button></li>`).join("");
+}
+$("clash-list").addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(b) setDay(b.dataset.go); });
+
+/** Lanes so overlapping bookings in one room sit one under another (a clash is then plainly visible). */
+function lanes(list){
+  const ends=[];
+  list.sort((a,b)=>a.start.localeCompare(b.start)||b.end.localeCompare(a.end)).forEach(b=>{
+    let l=ends.findIndex(e=>e<=b.start); if(l<0){ l=ends.length; ends.push(""); }
+    ends[l]=b.end; b._lane=l;
+  });
+  return Math.max(1,ends.length);
+}
+
+function renderGrid(){
+  const span=(END_H-START_H)*60, pos=t=>Math.max(0,Math.min(100,(mins(t)-START_H*60)/span*100));
+  let hours="";
+  for(let h=START_H; h<=END_H; h++){
+    const edge = h===START_H ? ";transform:none" : h===END_H ? ";transform:translateX(-100%)" : "";
+    hours+=`<span style="left:${(h-START_H)/(END_H-START_H)*100}%${edge}">${pad(h)}:00</span>`;
+  }
+  let html=`<div class="ghead"><div></div><div class="hours">${hours}</div></div>`;
+  const todays=dayBookings(DAY), outside=[];
+  let floor=null;
+  const nowT = DAY===R.today ? new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()) : "";
+  R.rooms.forEach(room=>{
+    if(room.floor!==floor){ floor=room.floor; html+=`<div class="gfloor"><div>ชั้น ${esc(floor||"-")}</div><div></div></div>`; }
+    const list=todays.filter(b=>b.room===room.name);
+    const inWin=list.filter(b=>b.allDay || (mins(b.end)>START_H*60 && mins(b.start)<END_H*60));
+    list.filter(b=>!inWin.includes(b)).forEach(b=>outside.push(b));
+    const n=lanes(inWin), h=n*42+6;
+    let blocks="";
+    inWin.forEach(b=>{
+      const l=b.allDay?0:pos(b.start), r=b.allDay?100:pos(b.end);
+      const cls=isClash(b)?"clash":b.kind;
+      blocks+=`<button type="button" class="blk ${cls}" data-i="${b.i}" style="left:calc(${l}% + 1px);width:calc(${Math.max(r-l,1.2)}% - 2px);top:${3+b._lane*42}px;height:38px" title="${esc(timeText(b)+" "+b.title+" · "+b.src)}"><b class="num">${esc(timeText(b))}</b><span class="t">${esc(b.title)}</span></button>`;
+    });
+    let lines=""; for(let k=1;k<END_H-START_H;k++) lines+=`<i class="hourline" style="left:${k/(END_H-START_H)*100}%"></i>`;
+    const now = nowT && nowT>=pad(START_H)+":00" && nowT<=pad(END_H)+":00" ? `<i class="now" style="left:${pos(nowT)}%"></i>` : "";
+    html+=`<div class="grow"><div class="rname">${esc(room.name)}</div><div class="track" data-room="${esc(room.name)}" style="height:${h}px">${lines}${now}${blocks}</div></div>`;
+  });
+  $("grid").innerHTML=html;
+  $("outside").innerHTML = outside.length
+    ? `<h3>นอกช่วง ${pad(START_H)}:00–${pad(END_H)}:00</h3><ul>${outside.map(b=>`<li><button type="button" class="${isClash(b)?"cl":""}" data-i="${b.i}" style="text-decoration:underline">${esc(b.room)} · ${esc(timeText(b))} ${esc(b.title)} (${esc(b.src)})</button></li>`).join("")}</ul>` : "";
+}
+
+/* click a block → details; click an empty part of a row → find free rooms from that half hour */
+document.addEventListener("click",e=>{
+  const blk=e.target.closest("[data-i]");
+  if(blk && R){ openDetail(R.bookings[Number(blk.dataset.i)]); return; }
+  const track=e.target.closest(".track");
+  if(track){
+    const rect=track.getBoundingClientRect();
+    const m=START_H*60+Math.floor((e.clientX-rect.left)/rect.width*(END_H-START_H)*2)*30;
+    const t=x=>pad(Math.floor(x/60))+":"+pad(x%60);
+    $("f-start").value=t(m); $("f-end").value=t(Math.min(m+60,END_H*60));
+    findFree();
+  }
+});
+
+function openDetail(b){
+  const others=b.clash.map(j=>R.bookings[j]);
+  const where = b.kind==="ug" ? b.src+(b.team&&b.team!=="all"?` สาย ${b.team}`:"") : (b.tab===b.src||!b.tab ? b.src : `${b.tab} · ${b.src}`);
+  $("dlg").innerHTML=`<header><h2>${esc(b.title)}</h2><button class="iconbtn" type="button" id="dclose" aria-label="ปิด"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <dl class="facts">
+      <dt>วันที่</dt><dd>${esc(dLong(b.date))}</dd>
+      <dt>เวลา</dt><dd class="num">${esc(timeText(b))}</dd>
+      <dt>ห้อง</dt><dd>${esc(b.room)}</dd>
+      <dt>ที่มา</dt><dd>${esc(b.kind==="booking"?"แท็บจองห้อง":b.kind==="ug"?where:"แท็บ "+where)}</dd>
+      ${b.people&&b.people.length?`<dt>ผู้เกี่ยวข้อง</dt><dd>${esc(b.people.join(", "))}</dd>`:""}
+      ${others.length?`<dt>ห้องซ้ำ</dt><dd class="cl">${others.map(o=>`${esc(o.src)} "${esc(o.title)}" ${esc(timeText(o))}`).join("<br>")}</dd>`:""}
+    </dl>`;
+  $("detail").hidden=false; $("dclose").focus();
+}
+$("detail").addEventListener("click",e=>{ if(e.target.id==="detail"||e.target.closest("#dclose")) $("detail").hidden=true; });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("detail").hidden=true; });
+
+/* ---------- หาห้องว่าง ---------- */
+$("finder").addEventListener("submit",e=>{ e.preventDefault(); findFree(); });
+function findFree(){
+  const s=normTime($("f-start").value), en=normTime($("f-end").value), out=$("result");
+  out.hidden=false;
+  if(!s||!en){ out.innerHTML='<div class="err">เวลาไม่ถูกต้อง กรุณาพิมพ์เวลาแบบ 8:00 หรือ 13:30</div>'; return; }
+  if(en<=s){ out.innerHTML='<div class="err">เวลาเลิกต้องหลังเวลาเริ่ม กรุณาตรวจสอบเวลา</div>'; return; }
+  $("f-start").value=s; $("f-end").value=en;
+  const todays=dayBookings(DAY);
+  const busy={}; todays.forEach(b=>{ if(b.start<en && s<b.end) (busy[b.room]=busy[b.room]||[]).push(b); });
+  const floors=[...new Set(R.rooms.map(r=>r.floor))];
+  const free=R.rooms.filter(r=>!busy[r.name]);
+  let html=`<h3>${esc(dShort(DAY))} ${esc(s)}–${esc(en)} น. · ห้องว่าง ${free.length} ห้อง</h3>`;
+  floors.forEach(f=>{
+    const fr=free.filter(r=>r.floor===f);
+    html+=`<div class="floor"><span>ชั้น ${esc(f||"-")}</span>${fr.length?fr.map(r=>`<span class="free">${esc(r.name)}</span>`).join(""):'<span class="busy">ไม่มีห้องว่าง</span>'}</div>`;
+  });
+  const taken=R.rooms.filter(r=>busy[r.name]);
+  if(taken.length) html+=`<div style="margin-top:8px">${taken.map(r=>`<div class="busy"><b>${esc(r.name)}</b> ไม่ว่าง: ${busy[r.name].map(b=>`${esc(timeText(b))} ${esc(b.title)} (${esc(b.src)})`).join(" · ")}</div>`).join("")}</div>`;
+  out.innerHTML=html;
+}
+
+load();
+</script>
+</body>
+</html>

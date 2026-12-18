@@ -2,7 +2,7 @@
 // Page files: shown from the phone's copy at once, refreshed in the background
 // (so an update appears the second time the app is opened).
 // Data from Apps Script is never cached here — index.html keeps its own saved copy.
-const VERSION = "v1"; // bump when changing this file
+const VERSION = (self.registration.scope.includes("_test/") ? "test-" : "") + "v1"; // bump "v1" when changing the cached files' handling
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon-192.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

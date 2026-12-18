@@ -255,9 +255,6 @@ async function load(){
     const res=await call("getRooms", token);
     if(res.error==="auth"){ setToken(null); return showLogin("กรุณาเข้าสู่ระบบอีกครั้ง"); }
     $("me").textContent=res.me||""; $("who").hidden=false;
-    if(res.error==="noaccess"){
-      return status(`หน้านี้สำหรับผู้ดูแลตารางเท่านั้น (เข้าสู่ระบบเป็น ${res.me}) ถ้าต้องจองห้อง กรุณาแจ้งผู้ดูแลระบบให้เพิ่มอีเมลในแท็บผู้ใช้ดูอย่างเดียว บทบาท ผู้ดูแลตาราง`);
-    }
     R=res; FIRST=addDays(R.today,-7);
     if(!DAY) DAY=R.today;
     show("app"); render();
@@ -374,6 +371,7 @@ function openDetail(b){
       <dt>เวลา</dt><dd class="num">${esc(timeText(b))}</dd>
       <dt>ห้อง</dt><dd>${esc(b.room)}</dd>
       <dt>ที่มา</dt><dd>${esc(b.kind==="booking"?"แท็บจองห้อง":b.kind==="ug"?where:"แท็บ "+where)}</dd>
+      ${b.booker?`<dt>ผู้จอง</dt><dd>${esc(b.booker)}</dd>`:""}
       ${b.people&&b.people.length?`<dt>ผู้เกี่ยวข้อง</dt><dd>${esc(b.people.join(", "))}</dd>`:""}
       ${others.length?`<dt>ห้องซ้ำ</dt><dd class="cl">${others.map(o=>`${esc(o.src)} "${esc(o.title)}" ${esc(timeText(o))}`).join("<br>")}</dd>`:""}
     </dl>`;
